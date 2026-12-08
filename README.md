@@ -33,7 +33,7 @@ cd odontologia-univalle
 git switch develop
 
 composer create-project laravel/laravel ../laravel-base "^13.0"
-rsync -a --ignore-existing --exclude='.git' ../laravel-base/ ./
+rsync -a --ignore-existing --exclude='.git' --exclude='.env' ../laravel-base/ ./
 ```
 
 El comando `rsync` combina el esqueleto Laravel con los archivos de este proyecto sin sobrescribir los modelos, migraciones, documentación ni configuración existente. Revisa los conflictos de dependencias en `composer.json` si aparecen al copiar.
@@ -60,7 +60,7 @@ php artisan serve
 
 ## Reglas críticas de agenda
 
-Todas las operaciones de crear, reprogramar o cancelar una cita deben pasar por `App\\Services\\AppointmentBookingService`. No insertar citas directamente desde controladores con `Appointment::create()`: se omitiría el bloqueo transaccional de paciente, odontólogo y consultorio.
+Todas las operaciones de crear, reprogramar o cancelar una cita deben pasar por `App\Services\AppointmentBookingService`. No insertar citas directamente desde controladores con `Appointment::create()`: se omitiría el bloqueo transaccional de paciente, odontólogo y consultorio.
 
 El control de concurrencia está diseñado para MySQL/InnoDB. Las pruebas incluidas cubren cruces por paciente, odontólogo y consultorio, y la liberación del horario al cancelar. Las pruebas paralelas reales deben ejecutarse en una base MySQL al completar la integración del proyecto.
 
