@@ -26,13 +26,14 @@ return new class extends Migration
             $table->index(['status_id', 'starts_at'], 'appointments_status_start_index');
         });
 
-        // MySQL 8.0.16+ enforces CHECK constraints.
+        // Enforced by MariaDB 10.11+ and MySQL 8.0.16+.
         DB::statement('ALTER TABLE appointments ADD CONSTRAINT chk_appointments_valid_interval CHECK (ends_at > starts_at)');
     }
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE appointments DROP CHECK chk_appointments_valid_interval');
+        // DROP CONSTRAINT is supported by MariaDB and MySQL 8.0.19+.
+        DB::statement('ALTER TABLE appointments DROP CONSTRAINT chk_appointments_valid_interval');
         Schema::dropIfExists('appointments');
     }
 };
