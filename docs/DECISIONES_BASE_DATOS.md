@@ -99,3 +99,11 @@ Solo `AppointmentBookingService` puede crear/cancelar reservas. Los controladore
 - Auditoría clínica avanzada y firma digital.
 
 El inventario sí tiene tablas preparadas por la propuesta 2; la interfaz y el flujo de consumo se consideran fase posterior para no comprometer las funciones críticas del domingo.
+
+## 7. Motor de base de datos y entorno del equipo
+
+El enunciado y las dos propuestas no fijan un motor de base de datos. Para el desarrollo del equipo se elige **MariaDB 10.11.19**, que viene incluido en XAMPP, usando InnoDB. El proyecto usa el driver `DB_CONNECTION=mariadb` de Laravel 13.
+
+El paquete XAMPP publicado para Windows y Linux permite seleccionar PHP 8.4.28 y contiene MariaDB 10.11.19. Se recomienda que los cinco integrantes usen exactamente esas versiones para evitar diferencias entre sistemas operativos. El DDL de referencia también es compatible con MySQL 8.0.19+.
+
+Guía operativa: [CONFIGURACION_XAMPP.md](CONFIGURACION_XAMPP.md).

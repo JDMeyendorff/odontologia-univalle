@@ -4,7 +4,7 @@ El trabajo se divide en dos etapas: tú adelantas decisiones, estructura y regla
 
 ## Martes 8 - Miércoles 9 (trabajo individual)
 
-- Confirmar con el docente/cliente el alcance MVP y motor de BD (propuesta: MySQL 8.4).
+- Confirmar con el docente/cliente el alcance MVP y el entorno común: XAMPP con PHP 8.4.28 y MariaDB 10.11.19 (driver Laravel `mariadb`) en Linux y Windows.
 - Publicar esquema definitivo y backlog como decisiones del equipo.
 - Crear el repositorio, ramas `main`/`develop`, README y tablero con PBIs.
 - Crear el proyecto Laravel 13 y configurar `.env.example` cuando Composer esté disponible.

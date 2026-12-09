@@ -1,90 +1,85 @@
 # Sistema de Gestión Odontológica Univalle
 
-Repositorio base para construir el MVP del sistema de citas odontológicas con Laravel 13 y MySQL 8.4.
+Repositorio base del MVP de gestión de citas odontológicas con Laravel 13.
 
-> **Estado:** repositorio de arranque con documentación, modelo de datos, migraciones, modelos Eloquent y servicio transaccional de agenda. Todavía no es una instalación completa de Laravel: debe integrarse con el esqueleto generado por Composer siguiendo los pasos de abajo.
+> **Estado:** starter técnico con esquema SQL, documentación, modelos Eloquent, migraciones, seeders, servicio transaccional de agenda y pruebas iniciales. Falta integrar el esqueleto Laravel con Composer y terminar controladores, vistas, rutas y autenticación.
+
+## Entorno compartido del equipo
+
+Para que Linux y Windows trabajen con las mismas versiones, todos deben utilizar:
+
+- XAMPP con PHP 8.4.28.
+- MariaDB 10.11.19 (incluido en XAMPP).
+- Laravel 13.
+- Composer, Node.js/npm y Git.
+
+**XAMPP incluye MariaDB, no MySQL.** En Laravel se debe usar `DB_CONNECTION=mariadb`. Sigue la guía completa en [docs/CONFIGURACION_XAMPP.md](docs/CONFIGURACION_XAMPP.md).
+
+Laravel 13 requiere PHP 8.3+ y admite MariaDB 10.3+, por lo que el paquete recomendado es compatible.
 
 ## Alcance del MVP (domingo 13 de diciembre de 2026)
 
 1. Inicio de sesión y autorización básica.
 2. CRUD de pacientes, odontólogos, especialidades y consultorios.
-3. Agendamiento, reprogramación y cancelación de citas, con validación de cruces de horario.
-4. Agenda/listado diario con filtros por fecha, odontólogo, consultorio y estado.
-5. Historia clínica por cita, diagnóstico/notas y varios tratamientos por encuentro.
-6. Precio cobrado congelado por procedimiento (no depender del precio actual del catálogo).
+3. Agendamiento, reprogramación y cancelación sin cruces de horario.
+4. Agenda diaria con filtros.
+5. Historia clínica y múltiples tratamientos por cita.
+6. Precio cobrado congelado por procedimiento.
 
-El inventario de insumos de la propuesta 2 queda modelado, pero su interfaz, movimientos y descuento de existencias son **alcance posterior** salvo que el MVP principal esté terminado.
+El inventario de insumos queda preparado en el modelo, pero su interfaz y movimientos son alcance posterior si las funcionalidades críticas están terminadas.
 
-## Requisitos
+## Preparar el proyecto
 
-- PHP 8.3 o superior (Laravel 13 admite PHP 8.3–8.5).
-- Composer.
-- MySQL 8.4 (o MySQL 8.0.16+ por el uso de `CHECK`).
-- Node.js y npm si usan Vite/una plantilla frontend.
-- Git.
-
-## Crear el proyecto Laravel
-
-Desde la carpeta padre del repositorio o en una carpeta temporal:
+Clona la rama de integración:
 
 ```bash
-composer create-project laravel/laravel app-laravel "^13.0"
-cd app-laravel
+git clone https://github.com/JDMeyendorff/odontologia-univalle.git
+cd odontologia-univalle
+git switch develop
 ```
 
-Integra desde este repositorio las carpetas `app/`, `database/`, `docs/` y los archivos de configuración Git. Si prefieren que este repositorio sea la raíz definitiva, creen el proyecto con Composer en una carpeta temporal y copien su contenido aquí sin sobrescribir los documentos de este repositorio.
+Configura el PHP CLI para usar el PHP de XAMPP y sigue las instrucciones de [CONFIGURACION_XAMPP.md](docs/CONFIGURACION_XAMPP.md) para fusionar el esqueleto Laravel con este starter, sin sobrescribir los archivos existentes.
 
-Copia `.env.example` a `.env` y configura tus credenciales locales:
+Después de integrar el esqueleto y configurar la base local:
 
-```dotenv
-APP_NAME="Odontologia Univalle"
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://localhost:8000
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=odontologia_univalle
-DB_USERNAME=root
-DB_PASSWORD=
+```bash
+composer install
+npm install
 ```
 
-Crea la base de datos vacía `odontologia_univalle`, instala dependencias (`composer install` y `npm install`), luego:
+Copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`), ajusta la conexión MariaDB, y ejecuta:
 
 ```bash
 php artisan key:generate
-php artisan migrate
-php artisan db:seed --class=AppointmentStatusSeeder
+php artisan migrate --seed
+php artisan test
+npm run build
 php artisan serve
 ```
 
-El servicio `AppointmentBookingService` debe ser el único punto de entrada para crear, reprogramar o cancelar reservas. No creen citas directamente desde controladores con `Appointment::create()` porque se omitiría el bloqueo transaccional de recursos.
+La aplicación local estará disponible en `http://127.0.0.1:8000`.
+
+## Reglas críticas de agenda
+
+Todas las operaciones de crear, reprogramar o cancelar citas deben pasar por `App\Services\AppointmentBookingService`. No insertar citas directamente desde controladores con `Appointment::create()`: se omitiría el bloqueo transaccional de paciente, odontólogo y consultorio.
+
+El control de concurrencia está diseñado para MariaDB/MySQL con InnoDB. Las pruebas de concurrencia reales deben ejecutarse contra MariaDB, ya que SQLite no reproduce los bloqueos de fila de producción.
 
 ## Convenciones de trabajo
 
-- `main`: versión demostrable/estable.
+- `main`: referencia estable.
 - `develop`: integración diaria.
 - `feature/PBI-XX-descripcion`: una rama por elemento del backlog.
 - `fix/PBI-XX-descripcion`: corrección de errores.
-- Pull request hacia `develop`; al menos una revisión de otro integrante.
-- Commits: `feat(citas): validar cruce de horario`, `fix(pacientes): ...`, `test(citas): ...`, `docs: ...`.
-- No subir `.env`, credenciales, exportaciones reales ni historias clínicas de pacientes.
+- Pull Requests hacia `develop`; al menos una revisión de otro integrante.
+- No subir `.env`, credenciales, bases de datos ni historias clínicas reales.
 
-## Criterio para aceptar un PR
+## Documentación
 
-- La funcionalidad cumple sus criterios de aceptación.
-- Validación de servidor implementada (no solo JavaScript).
-- Pruebas de los casos felices y de error relevantes.
-- Migraciones ejecutan y revierten sin perder datos existentes.
-- No introduce conflictos con la agenda: toda operación de reserva usa `AppointmentBookingService`.
-- Capturas o descripción breve si cambia la interfaz.
-
-## Documentación del repositorio
-
-- `docs/DECISIONES_BASE_DATOS.md`: comparación de propuestas y modelo recomendado.
-- `docs/PRODUCT_BACKLOG.md`: PBIs priorizados y criterios de aceptación.
-- `docs/PLAN_HASTA_DOMINGO.md`: secuencia de trabajo y reparto de equipo.
-- `docs/GUIA_EQUIPO.md`: onboarding, Git, PRs y coordinación.
-- `database/schema.sql`: DDL de referencia MySQL.
-- `database/migrations/`: migraciones Laravel de las tablas principales.
+- [Decisiones de base de datos](docs/DECISIONES_BASE_DATOS.md)
+- [Product backlog](docs/PRODUCT_BACKLOG.md)
+- [Plan hasta el domingo](docs/PLAN_HASTA_DOMINGO.md)
+- [Guía de equipo](docs/GUIA_EQUIPO.md)
+- [Configuración XAMPP Linux/Windows](docs/CONFIGURACION_XAMPP.md)
+- [Pruebas de agenda](docs/PRUEBAS_AGENDA.md)
+- [Esquema SQL](database/schema.sql)
