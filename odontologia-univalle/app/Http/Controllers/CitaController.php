@@ -6,14 +6,39 @@ use App\Http\Requests\CancelarCitaRequest;
 use App\Http\Requests\ReprogramarCitaRequest;
 use App\Http\Requests\StoreCitaRequest;
 use App\Models\Cita;
+use App\Models\Consultorio;
 use App\Models\Estado;
+use App\Models\Odontologo;
+use App\Models\Paciente;
 use App\Models\Tratamiento;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class CitaController extends Controller
 {
-    public function store(StoreCitaRequest $request): JsonResponse
+    public function index(): View
+    {
+        $citas = Cita::with(['paciente', 'odontologo', 'consultorio', 'estado', 'tratamientos'])
+            ->orderBy('fecha')
+            ->orderBy('hora')
+            ->get();
+
+        return view('citas.index', compact('citas'));
+    }
+
+    public function create(): View
+    {
+        return view('citas.create', [
+            'pacientes' => Paciente::orderBy('nombre')->get(),
+            'odontologos' => Odontologo::orderBy('nombre')->get(),
+            'consultorios' => Consultorio::orderBy('numero')->get(),
+            'estados' => Estado::orderBy('id_estado')->get(),
+            'tratamientos' => Tratamiento::orderBy('nombre')->get(),
+        ]);
+    }
+
+    public function store(StoreCitaRequest $request): RedirectResponse
     {
         $validated = $request->validated();
 
@@ -23,12 +48,12 @@ class CitaController extends Controller
             $validated['id_odontologo'],
             $validated['numero_consultorio']
         )) {
-            return response()->json([
-                'message' => 'Ya existe una cita activa en esa fecha y hora para el odontólogo o consultorio seleccionado.',
-            ], 422);
+            return back()
+                ->withInput()
+                ->withErrors(['hora' => 'Ya existe una cita activa en esa fecha y hora para el odontólogo o consultorio seleccionado.']);
         }
 
-        $cita = DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated) {
             $costoTotal = $validated['costo_total'] ?? 0;
 
             if (!empty($validated['tratamientos']) && !isset($validated['costo_total'])) {
@@ -50,23 +75,32 @@ class CitaController extends Controller
             if (!empty($validated['tratamientos'])) {
                 $pivotData = [];
                 foreach ($validated['tratamientos'] as $item) {
-                    $pivotData[$item['id_tratamiento']] = [
-                        'detalles' => $item['detalles'] ?? null,
-                    ];
+                    if (!empty($item['id_tratamiento'])) {
+                        $pivotData[$item['id_tratamiento']] = [
+                            'detalles' => $item['detalles'] ?? null,
+                        ];
+                    }
                 }
                 $cita->tratamientos()->sync($pivotData);
             }
-
-            return $cita->load(['paciente', 'odontologo', 'consultorio', 'estado', 'tratamientos']);
         });
 
-        return response()->json([
-            'message' => 'Cita creada correctamente.',
-            'data' => $cita,
-        ], 201);
+        return redirect()->route('citas.index')->with('success', 'Cita creada correctamente.');
     }
 
-    public function reprogramar(ReprogramarCitaRequest $request, int $codigoCita): JsonResponse
+    public function editReprogramar(int $codigoCita): View
+    {
+        $cita = Cita::findOrFail($codigoCita);
+
+        return view('citas.reprogramar', [
+            'cita' => $cita,
+            'odontologos' => Odontologo::orderBy('nombre')->get(),
+            'consultorios' => Consultorio::orderBy('numero')->get(),
+            'estados' => Estado::orderBy('id_estado')->get(),
+        ]);
+    }
+
+    public function reprogramar(ReprogramarCitaRequest $request, int $codigoCita): RedirectResponse
     {
         $cita = Cita::findOrFail($codigoCita);
         $validated = $request->validated();
@@ -81,9 +115,9 @@ class CitaController extends Controller
             $numeroConsultorio,
             $cita->codigo_cita
         )) {
-            return response()->json([
-                'message' => 'No se puede reprogramar: hay conflicto de horario con otra cita.',
-            ], 422);
+            return back()
+                ->withInput()
+                ->withErrors(['hora' => 'No se puede reprogramar: hay conflicto de horario con otra cita.']);
         }
 
         $cita->update([
@@ -94,13 +128,10 @@ class CitaController extends Controller
             'id_estado' => $validated['id_estado'] ?? $cita->id_estado,
         ]);
 
-        return response()->json([
-            'message' => 'Cita reprogramada correctamente.',
-            'data' => $cita->fresh(['paciente', 'odontologo', 'consultorio', 'estado', 'tratamientos']),
-        ]);
+        return redirect()->route('citas.index')->with('success', 'Cita reprogramada correctamente.');
     }
 
-    public function cancelar(CancelarCitaRequest $request, int $codigoCita): JsonResponse
+    public function cancelar(CancelarCitaRequest $request, int $codigoCita): RedirectResponse
     {
         $cita = Cita::findOrFail($codigoCita);
         $validated = $request->validated();
@@ -109,19 +140,14 @@ class CitaController extends Controller
             ?? Estado::whereRaw('LOWER(nombre) LIKE ?', ['%cancel%'])->value('id_estado');
 
         if (!$idEstadoCancelada) {
-            return response()->json([
-                'message' => 'No se encontró un estado de cancelación en tbl_estados. Envía id_estado explícitamente.',
-            ], 422);
+            return back()->withErrors([
+                'estado' => 'No se encontró un estado de cancelación en tbl_estados.',
+            ]);
         }
 
-        $cita->update([
-            'id_estado' => $idEstadoCancelada,
-        ]);
+        $cita->update(['id_estado' => $idEstadoCancelada]);
 
-        return response()->json([
-            'message' => 'Cita cancelada correctamente.',
-            'data' => $cita->fresh(['paciente', 'odontologo', 'consultorio', 'estado']),
-        ]);
+        return redirect()->route('citas.index')->with('success', 'Cita cancelada correctamente.');
     }
 
     private function hayConflictoHorario(
