@@ -1,0 +1,20 @@
+name: Historia de usuario
+description: Registrar una historia del product backlog
+title: "[PBI-XX] "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: Historia
+      description: Como [rol], quiero [capacidad], para [beneficio].
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      placeholder: "- Dado ... cuando ... entonces ..."
+    validations:
+      required: true

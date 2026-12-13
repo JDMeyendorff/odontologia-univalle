@@ -1,5 +1,5 @@
--- Esquema de referencia para MySQL 8.4 / InnoDB.
--- En Laravel se recomienda aplicar las migraciones de database/migrations.
+-- Esquema de referencia para MariaDB 10.11 / InnoDB (incluido en XAMPP).
+-- Compatible con MySQL 8.0.19+; en Laravel usar las migraciones de database/migrations.
 
 CREATE TABLE patients (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

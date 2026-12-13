@@ -1,6 +1,6 @@
 # Matriz de pruebas de agenda
 
-Ejecutar con datos ficticios y una base de datos MySQL de pruebas. Las pruebas automatizadas deben cubrir esta matriz antes de marcar PBI-08 como Done.
+Ejecutar con datos ficticios y una base de datos MariaDB 10.11/InnoDB de pruebas (la misma familia del XAMPP del equipo). El DDL también es compatible con MySQL 8.0.19+. Las pruebas automatizadas deben cubrir esta matriz antes de marcar PBI-08 como Done.
 
 | Caso | Cita existente | Nueva solicitud | Resultado esperado |
 |---|---|---|---|
