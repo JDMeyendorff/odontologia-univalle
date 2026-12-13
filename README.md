@@ -1,58 +1,85 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema de Gestión Odontológica Univalle
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Repositorio base del MVP de gestión de citas odontológicas con Laravel 13.
 
-## About Laravel
+> **Estado:** starter técnico con esquema SQL, documentación, modelos Eloquent, migraciones, seeders, servicio transaccional de agenda y pruebas iniciales. Falta integrar el esqueleto Laravel con Composer y terminar controladores, vistas, rutas y autenticación.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Entorno compartido del equipo
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Para que Linux y Windows trabajen con las mismas versiones, todos deben utilizar:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- XAMPP con PHP 8.4.28.
+- MariaDB 10.11.19 (incluido en XAMPP).
+- Laravel 13.
+- Composer, Node.js/npm y Git.
 
-## Learning Laravel
+**XAMPP incluye MariaDB, no MySQL.** En Laravel se debe usar `DB_CONNECTION=mariadb`. Sigue la guía completa en [docs/CONFIGURACION_XAMPP.md](docs/CONFIGURACION_XAMPP.md).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Laravel 13 requiere PHP 8.3+ y admite MariaDB 10.3+, por lo que el paquete recomendado es compatible.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Alcance del MVP (domingo 13 de diciembre de 2026)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+1. Inicio de sesión y autorización básica.
+2. CRUD de pacientes, odontólogos, especialidades y consultorios.
+3. Agendamiento, reprogramación y cancelación sin cruces de horario.
+4. Agenda diaria con filtros.
+5. Historia clínica y múltiples tratamientos por cita.
+6. Precio cobrado congelado por procedimiento.
 
-## Agentic Development
+El inventario de insumos queda preparado en el modelo, pero su interfaz y movimientos son alcance posterior si las funcionalidades críticas están terminadas.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Preparar el proyecto
+
+Clona la rama de integración:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/JDMeyendorff/odontologia-univalle.git
+cd odontologia-univalle
+git switch develop
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Configura el PHP CLI para usar el PHP de XAMPP y sigue las instrucciones de [CONFIGURACION_XAMPP.md](docs/CONFIGURACION_XAMPP.md) para fusionar el esqueleto Laravel con este starter, sin sobrescribir los archivos existentes.
 
-## Contributing
+Después de integrar el esqueleto y configurar la base local:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+composer install
+npm install
+```
 
-## Code of Conduct
+Copia `.env.example` a `.env` (en PowerShell: `Copy-Item .env.example .env`), ajusta la conexión MariaDB, y ejecuta:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan key:generate
+php artisan migrate --seed
+php artisan test
+npm run build
+php artisan serve
+```
 
-## Security Vulnerabilities
+La aplicación local estará disponible en `http://127.0.0.1:8000`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Reglas críticas de agenda
 
-## License
+Todas las operaciones de crear, reprogramar o cancelar citas deben pasar por `App\Services\AppointmentBookingService`. No insertar citas directamente desde controladores con `Appointment::create()`: se omitiría el bloqueo transaccional de paciente, odontólogo y consultorio.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+El control de concurrencia está diseñado para MariaDB/MySQL con InnoDB. Las pruebas de concurrencia reales deben ejecutarse contra MariaDB, ya que SQLite no reproduce los bloqueos de fila de producción.
+
+## Convenciones de trabajo
+
+- `main`: referencia estable.
+- `develop`: integración diaria.
+- `feature/PBI-XX-descripcion`: una rama por elemento del backlog.
+- `fix/PBI-XX-descripcion`: corrección de errores.
+- Pull Requests hacia `develop`; al menos una revisión de otro integrante.
+- No subir `.env`, credenciales, bases de datos ni historias clínicas reales.
+
+## Documentación
+
+- [Decisiones de base de datos](docs/DECISIONES_BASE_DATOS.md)
+- [Product backlog](docs/PRODUCT_BACKLOG.md)
+- [Plan hasta el domingo](docs/PLAN_HASTA_DOMINGO.md)
+- [Guía de equipo](docs/GUIA_EQUIPO.md)
+- [Configuración XAMPP Linux/Windows](docs/CONFIGURACION_XAMPP.md)
+- [Pruebas de agenda](docs/PRUEBAS_AGENDA.md)
+- [Esquema SQL](database/schema.sql)
