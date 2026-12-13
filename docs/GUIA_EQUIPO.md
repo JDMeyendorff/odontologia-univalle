@@ -61,3 +61,36 @@ El PR debe incluir PBI, resumen, pasos de prueba, migraciones y cambios de entor
 - 5 min: acordar cómo reportar bloqueos y aprobar PRs.
 
 **Ejercicio de práctica:** cada integrante crea una rama `docs/prueba-nombre`, agrega una línea a `docs/equipo.md`, hace commit, push y PR. Así se comprueba el flujo antes de tocar código crítico.
+
+## 7. Autenticación y gestión de usuarios
+
+El sistema utiliza autenticación mediante sesiones de Laravel.
+
+Roles disponibles:
+
+- `admin`: administrador.
+- `reception`: recepción.
+- `dentist`: odontólogo.
+
+No existe registro público de usuarios.
+
+Para crear un administrador:
+
+```bash
+php artisan users:create-admin
+```
+
+Para crear un recepcionista:
+
+```bash
+php artisan users:create reception
+```
+
+Para crear un odontologo:
+
+```bash
+php artisan users:create dentist
+```
+Los comandos solicitan las credenciales de forma interactiva.
+Las contraseñas se almacenan mediante hashing de Laravel.
+Nunca compartir contraseñas ni subir credenciales al repositorio.
