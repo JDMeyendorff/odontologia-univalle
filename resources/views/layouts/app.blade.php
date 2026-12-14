@@ -11,13 +11,38 @@
 
 <body class="min-h-screen bg-slate-100 font-sans text-slate-800 antialiased">
     <header class="border-b border-slate-200 bg-white shadow-sm">
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div class="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
             <a href="{{ route('dashboard') }}"
-               class="text-lg font-bold tracking-tight text-teal-800">
+               class="shrink-0 text-lg font-bold tracking-tight text-teal-800">
                 Odontología Univalle
             </a>
 
-            <form method="POST" action="{{ route('logout') }}">
+            <nav class="flex flex-wrap items-center gap-2" aria-label="Navegación principal">
+                @php
+                    $navigationItems = [
+                        ['label' => 'Inicio', 'route' => 'dashboard'],
+                        ['label' => 'Pacientes', 'route' => 'patients.index'],
+                        ['label' => 'Odontólogos', 'route' => 'dentists.index'],
+                        ['label' => 'Especialidades', 'route' => 'specialties.index'],
+                        ['label' => 'Consultorios', 'route' => 'offices.index'],
+                        ['label' => 'Tratamientos', 'route' => 'treatments.index'],
+                    ];
+                @endphp
+
+                @foreach ($navigationItems as $item)
+                    <a
+                        href="{{ route($item['route']) }}"
+                        @if (request()->routeIs($item['route'])) aria-current="page" @endif
+                        class="rounded-lg px-3 py-2 text-sm font-medium transition
+                            {{ request()->routeIs($item['route'])
+                                ? 'bg-teal-100 text-teal-900'
+                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+            </nav>
+
+            <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                 @csrf
 
                 <button
