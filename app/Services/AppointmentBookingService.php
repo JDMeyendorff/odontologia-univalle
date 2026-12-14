@@ -35,6 +35,12 @@ class AppointmentBookingService
             $dentist = Dentist::query()->whereKey($data['dentist_id'])->lockForUpdate()->firstOrFail();
             $office = Office::query()->whereKey($data['office_id'])->lockForUpdate()->firstOrFail();
 
+            if (! $patient->is_active) {
+                throw ValidationException::withMessages([
+                    'patient_id' => 'El paciente está inactivo y no puede recibir nuevas citas.',
+                ]);
+            }
+
             if (! $dentist->is_active) {
                 throw ValidationException::withMessages(['dentist_id' => 'El odontólogo está inactivo.']);
             }

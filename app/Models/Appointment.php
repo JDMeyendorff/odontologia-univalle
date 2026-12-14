@@ -21,10 +21,33 @@ class Appointment extends Model
         return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime'];
     }
 
-    public function patient(): BelongsTo { return $this->belongsTo(Patient::class); }
-    public function dentist(): BelongsTo { return $this->belongsTo(Dentist::class); }
-    public function office(): BelongsTo { return $this->belongsTo(Office::class); }
-    public function status(): BelongsTo { return $this->belongsTo(AppointmentStatus::class, 'status_id'); }
-    public function clinicalRecord(): HasOne { return $this->hasOne(ClinicalRecord::class); }
-    public function treatments(): HasMany { return $this->hasMany(AppointmentTreatment::class); }
+    public function patient(): BelongsTo
+    {
+        return $this->belongsTo(Patient::class);
+    }
+
+    public function dentist(): BelongsTo
+    {
+        return $this->belongsTo(Dentist::class);
+    }
+
+    public function office(): BelongsTo
+    {
+        return $this->belongsTo(Office::class);
+    }
+
+    public function status(): BelongsTo
+    {
+        return $this->belongsTo(AppointmentStatus::class, 'status_id');
+    }
+
+    public function clinicalRecord(): HasOne
+    {
+        return $this->hasOne(ClinicalRecord::class);
+    }
+
+    public function treatments(): HasMany
+    {
+        return $this->hasMany(AppointmentTreatment::class);
+    }
 }

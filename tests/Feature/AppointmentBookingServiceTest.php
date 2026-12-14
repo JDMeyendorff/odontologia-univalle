@@ -113,4 +113,23 @@ class AppointmentBookingServiceTest extends TestCase
             'reason' => 'Consulta de prueba',
         ];
     }
+
+    public function test_it_prevents_inactive_patients_from_booking_appointments(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+
+        $patient->update(['is_active' => false]);
+
+        $this->expectException(ValidationException::class);
+
+        app(AppointmentBookingService::class)->book(
+            $this->bookingData(
+                $patient,
+                $dentist,
+                $office,
+                '2026-12-10 09:00:00',
+                '2026-12-10 10:00:00',
+            )
+        );
+    }
 }

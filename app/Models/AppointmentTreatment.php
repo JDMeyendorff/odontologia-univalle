@@ -17,8 +17,15 @@ class AppointmentTreatment extends Model
         return ['quantity' => 'decimal:2', 'unit_price_charged' => 'decimal:2'];
     }
 
-    public function appointment(): BelongsTo { return $this->belongsTo(Appointment::class); }
-    public function treatment(): BelongsTo { return $this->belongsTo(Treatment::class); }
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+
+    public function treatment(): BelongsTo
+    {
+        return $this->belongsTo(Treatment::class);
+    }
 
     public function supplies(): BelongsToMany
     {
