@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppointmentClinicalCareController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DentistController;
@@ -33,6 +34,22 @@ Route::middleware(['auth', 'role:admin,reception,dentist'])
     ->group(function () {
         Route::get('/appointments', [AppointmentController::class, 'index'])
             ->name('appointments.index');
+    });
+
+// Registro de atención: exclusivo para odontólogos.
+Route::middleware(['auth', 'role:dentist'])
+    ->prefix('appointments/{appointment}/clinical-care')
+    ->whereNumber('appointment')
+    ->name('appointments.clinical-care.')
+    ->group(function () {
+        Route::get('/', [AppointmentClinicalCareController::class, 'show'])
+            ->name('show');
+
+        Route::put('/record', [AppointmentClinicalCareController::class, 'saveRecord'])
+            ->name('record.save');
+
+        Route::post('/treatments', [AppointmentClinicalCareController::class, 'addTreatment'])
+            ->name('treatments.store');
     });
 
 // Administración de citas: administrador y recepción.

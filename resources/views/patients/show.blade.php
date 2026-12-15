@@ -66,9 +66,25 @@
         @else
             <ul class="divide-y divide-slate-200 text-sm">
                 @foreach ($patient->appointments as $appointment)
-                    <li class="py-2 flex justify-between">
-                        <span>Cita #{{ $appointment->id }} — {{$appointment->starts_at->format('d/m/Y H:i') }}</span>
-                        <span class="font-medium">{{ $appointment->status->name ?? 'Sin estado' }}</span>
+                    <li class="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <span class="font-medium">
+                                Cita #{{ $appointment->id }} —
+                                {{ $appointment->starts_at->format('d/m/Y H:i') }}
+                            </span>
+                            <span class="ml-2 text-slate-500">
+                                {{ $appointment->status->name ?? 'Sin estado' }}
+                            </span>
+                        </div>
+
+                        @if (auth()->user()->hasRole('dentist'))
+                            <a href="{{ route('appointments.clinical-care.show', $appointment) }}"
+                                class="font-medium text-red-700 hover:underline">
+                                {{ $appointment->clinicalRecord || $appointment->status->code === 'cancelled'
+                                    ? 'Ver historial'
+                                    : 'Registrar atención' }}
+                            </a>
+                        @endif
                     </li>
                 @endforeach
             </ul>

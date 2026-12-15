@@ -61,7 +61,7 @@ class PatientController extends Controller
     {
         $patient->load([
             'appointments' => fn ($query) => $query
-                ->with(['dentist', 'office', 'status'])
+                ->with(['dentist', 'office', 'status', 'clinicalRecord'])
                 ->orderByDesc('starts_at'),
         ]);
 

@@ -132,7 +132,7 @@
                 <th class="px-4 py-3">Odontólogo</th>
                 <th class="px-4 py-3">Consultorio</th>
                 <th class="px-4 py-3">Estado</th>
-                @if (auth()->user()->hasRole('admin', 'reception'))
+                @if (auth()->user()->hasRole('admin', 'reception', 'dentist'))
                     <th class="px-4 py-3 text-right">Acciones</th>
                 @endif
             </tr>
@@ -184,38 +184,43 @@
                             </span>
                         @endif
                     </td>
-
-                    @if (auth()->user()->hasRole('admin', 'reception'))
+                    @if (auth()->user()->hasRole('admin', 'reception', 'dentist'))
                         <td class="whitespace-nowrap px-4 py-3 text-right">
-                            @if ($appointment->status->code === 'scheduled')
+                            @if (auth()->user()->hasRole('dentist') && $appointment->status->code !== 'cancelled')
+                                <a href="{{ route('appointments.clinical-care.show', $appointment) }}"
+                                    class="font-medium text-red-700 hover:underline">
+                                    Registrar atención
+                                </a>
+                            @elseif (auth()->user()->hasRole('dentist'))
+                                <a href="{{ route('appointments.clinical-care.show', $appointment) }}"
+                                    class="font-medium text-slate-600 hover:underline">
+                                    Ver historial
+                                </a>
+                            @elseif ($appointment->status->code === 'scheduled')
                                 <a href="{{ route('appointments.edit', $appointment) }}"
-                                   class="font-medium text-amber-700 hover:underline">
+                                    class="font-medium text-amber-700 hover:underline">
                                     Reprogramar
                                 </a>
 
                                 <form method="POST"
-                                      action="{{ route('appointments.cancel', $appointment) }}"
-                                      class="ml-2 inline"
-                                      onsubmit="return confirm('¿Deseas cancelar esta cita? El registro histórico se conservará.')">
+                                    action="{{ route('appointments.cancel', $appointment) }}"
+                                    class="ml-2 inline"
+                                    onsubmit="return confirm('¿Deseas cancelar esta cita? El registro histórico se conservará.')">
                                     @csrf
                                     @method('PATCH')
-
-                                    <button type="submit"
-                                            class="font-medium text-red-700 hover:underline">
+                                    <button type="submit" class="font-medium text-red-700 hover:underline">
                                         Cancelar
                                     </button>
                                 </form>
                             @else
-                                <span class="text-xs text-slate-400">
-                                    Sin acciones disponibles
-                                </span>
+                                <span class="text-xs text-slate-400">Sin acciones disponibles</span>
                             @endif
                         </td>
                     @endif
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ auth()->user()->hasRole('admin', 'reception') ? 6 : 5 }}"
+                    <td colspan="{{ auth()->user()->hasRole('admin', 'reception', 'dentist') ? 6 : 5 }}"
                         class="px-4 py-8 text-center text-slate-500">
                         No hay citas para los filtros seleccionados.
                     </td>
