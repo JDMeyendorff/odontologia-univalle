@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DentistController;
 use App\Http\Controllers\OfficeController;
@@ -26,6 +27,35 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
 });
+
+// Consulta de agenda: administrador, recepción y odontólogo.
+Route::middleware(['auth', 'role:admin,reception,dentist'])
+    ->group(function () {
+        Route::get('/appointments', [AppointmentController::class, 'index'])
+            ->name('appointments.index');
+    });
+
+// Administración de citas: administrador y recepción.
+Route::middleware(['auth', 'role:admin,reception'])
+    ->group(function () {
+        Route::get('/appointments/create', [AppointmentController::class, 'create'])
+            ->name('appointments.create');
+
+        Route::post('/appointments', [AppointmentController::class, 'store'])
+            ->name('appointments.store');
+
+        Route::get('/appointments/{appointment}/edit', [AppointmentController::class, 'edit'])
+            ->whereNumber('appointment')
+            ->name('appointments.edit');
+
+        Route::put('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])
+            ->whereNumber('appointment')
+            ->name('appointments.reschedule');
+
+        Route::patch('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])
+            ->whereNumber('appointment')
+            ->name('appointments.cancel');
+    });
 
 // Consulta de pacientes: todos los roles autorizados.
 Route::middleware(['auth', 'role:admin,reception,dentist'])

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Appointment;
+use App\Models\AppointmentStatus;
 use App\Models\Dentist;
 use App\Models\Office;
 use App\Models\Patient;
@@ -69,6 +70,176 @@ class AppointmentBookingServiceTest extends TestCase
         $replacement = $service->book($data);
         $this->assertInstanceOf(Appointment::class, $replacement);
         $this->assertNotSame($appointment->id, $replacement->id);
+    }
+
+    public function test_it_allows_back_to_back_appointments(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+        $service = app(AppointmentBookingService::class);
+
+        $service->book($this->bookingData(
+            $patient,
+            $dentist,
+            $office,
+            '2026-12-10 09:00:00',
+            '2026-12-10 10:00:00',
+        ));
+
+        $appointment = $service->book($this->bookingData(
+            $patient,
+            $dentist,
+            $office,
+            '2026-12-10 10:00:00',
+            '2026-12-10 11:00:00',
+        ));
+
+        $this->assertInstanceOf(Appointment::class, $appointment);
+    }
+
+    public function test_it_rejects_an_invalid_time_interval(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+
+        $this->expectException(ValidationException::class);
+
+        app(AppointmentBookingService::class)->book(
+            $this->bookingData(
+                $patient,
+                $dentist,
+                $office,
+                '2026-12-10 10:00:00',
+                '2026-12-10 10:00:00',
+            )
+        );
+    }
+
+    public function test_it_prevents_inactive_dentists_from_booking_appointments(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+
+        $dentist->update(['is_active' => false]);
+
+        $this->expectException(ValidationException::class);
+
+        app(AppointmentBookingService::class)->book(
+            $this->bookingData(
+                $patient,
+                $dentist,
+                $office,
+                '2026-12-10 09:00:00',
+                '2026-12-10 10:00:00',
+            )
+        );
+    }
+
+    public function test_it_prevents_inactive_offices_from_booking_appointments(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+
+        $office->update(['is_active' => false]);
+
+        $this->expectException(ValidationException::class);
+
+        app(AppointmentBookingService::class)->book(
+            $this->bookingData(
+                $patient,
+                $dentist,
+                $office,
+                '2026-12-10 09:00:00',
+                '2026-12-10 10:00:00',
+            )
+        );
+    }
+
+    public function test_it_does_not_reschedule_into_an_occupied_interval(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+        [$otherPatient, , $otherOffice] = $this->resources();
+
+        $service = app(AppointmentBookingService::class);
+
+        $appointment = $service->book($this->bookingData(
+            $patient,
+            $dentist,
+            $office,
+            '2026-12-10 09:00:00',
+            '2026-12-10 10:00:00',
+        ));
+
+        $scheduledStatus = AppointmentStatus::query()
+            ->where('code', 'scheduled')
+            ->firstOrFail();
+
+        Appointment::query()->create([
+            'patient_id' => $otherPatient->id,
+            'dentist_id' => $dentist->id,
+            'office_id' => $otherOffice->id,
+            'status_id' => $scheduledStatus->id,
+            'starts_at' => '2026-12-10 11:00:00',
+            'ends_at' => '2026-12-10 12:00:00',
+        ]);
+
+        try {
+            $service->reschedule(
+                $appointment->id,
+                '2026-12-10 11:00:00',
+                '2026-12-10 12:00:00',
+            );
+
+            $this->fail('An overlapping reschedule should be rejected.');
+        } catch (ValidationException) {
+            // Expected validation error.
+        }
+
+        $this->assertDatabaseHas('appointments', [
+            'id' => $appointment->id,
+            'starts_at' => '2026-12-10 09:00:00',
+            'ends_at' => '2026-12-10 10:00:00',
+        ]);
+    }
+
+    public function test_it_does_not_reschedule_a_cancelled_appointment(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+        $service = app(AppointmentBookingService::class);
+
+        $appointment = $service->book($this->bookingData(
+            $patient,
+            $dentist,
+            $office,
+            '2026-12-10 09:00:00',
+            '2026-12-10 10:00:00',
+        ));
+
+        $service->cancel($appointment->id);
+
+        $this->expectException(ValidationException::class);
+
+        $service->reschedule(
+            $appointment->id,
+            '2026-12-10 11:00:00',
+            '2026-12-10 12:00:00',
+        );
+    }
+
+    public function test_it_does_not_cancel_an_already_cancelled_appointment(): void
+    {
+        [$patient, $dentist, $office] = $this->resources();
+        $service = app(AppointmentBookingService::class);
+
+        $appointment = $service->book($this->bookingData(
+            $patient,
+            $dentist,
+            $office,
+            '2026-12-10 09:00:00',
+            '2026-12-10 10:00:00',
+        ));
+
+        $service->cancel($appointment->id);
+
+        $this->expectException(ValidationException::class);
+
+        $service->cancel($appointment->id);
     }
 
     private function resources(): array

@@ -22,6 +22,7 @@
                     $navigationItems = [
                         ['label' => 'Inicio', 'route' => 'dashboard'],
                         ['label' => 'Pacientes', 'route' => 'patients.index'],
+                        ['label' => 'Agenda', 'route' => 'appointments.index'],
                         ['label' => 'Odontólogos', 'route' => 'dentists.index'],
                         ['label' => 'Especialidades', 'route' => 'specialties.index'],
                         ['label' => 'Consultorios', 'route' => 'offices.index'],
